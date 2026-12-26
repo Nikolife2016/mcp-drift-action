@@ -15,12 +15,30 @@ jobs:
         with: { node-version: "20" }
       - run: node --test test/*.test.mjs   # glob раскрывает bash: Node 20 на раннере сам его не понимает
   drift:
+    outputs:
+      covered: ${{ steps.observe.outputs.covered }}
+      unknown: ${{ steps.observe.outputs.unknown }}
+      status: ${{ steps.observe.outputs.coverage_status }}
+      complete: ${{ steps.observe.outputs.coverage_complete }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: ./
+      - id: observe
+        uses: ./
         env:
           PULSEFEED_SELF_CHECK: "true"
         with:
           packages: "@modelcontextprotocol/server-filesystem,mcp-remote,@upstash/context7-mcp"
           fail-on: never
+  coverage:
+    needs: drift
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: node coverage-gate.mjs
+        env:
+          COVERED: ${{ needs.drift.outputs.covered }}
+          UNKNOWN: ${{ needs.drift.outputs.unknown }}
+          COVERAGE_STATUS: ${{ needs.drift.outputs.status }}
+          COMPLETE: ${{ needs.drift.outputs.complete }}

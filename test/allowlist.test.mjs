@@ -326,3 +326,20 @@ test("an unwritable runner output fails advisory mode and still writes the avail
     assert.deepEqual(result.outputs, {});
     assert.match(result.summary, /no_notable_events/);
   }, { requested: [HIGH.id], total: 0, coverage: { observed: [HIGH.id], sourcesComplete: true } }));
+
+test("scheduled coverage gate distinguishes full, partial, empty, outage, and missing outputs", async () => {
+  const names = ["@modelcontextprotocol/server-filesystem", "mcp-remote", "@upstash/context7-mcp"];
+  const gate = fileURLToPath(new URL("../coverage-gate.mjs", import.meta.url));
+  const {spawnSync} = await import("node:child_process");
+  for (const [n, http, expectedStatus] of [[3,200,"complete"],[2,200,"partial"],[0,200,"unknown"],[0,503,"unavailable"]]) {
+    await withServer([], async api => {
+      const {outputs} = await run(api,{packages:names.join(","),selfCheck:true,failOn:"never"});
+      assert.equal(outputs.coverage_status,expectedStatus);
+      const result = spawnSync(process.execPath,[gate],{env:{COVERED:outputs.covered,UNKNOWN:outputs.unknown,
+        COVERAGE_STATUS:outputs.coverage_status,COMPLETE:outputs.coverage_complete}, encoding:"utf8"});
+      assert.equal(result.status,n===3 ? 0 : 1);
+      assert.match(result.stdout,new RegExp(n+"/3"));
+    },{requested:names,total:0,coverage:{observed:names.slice(0,n),sourcesComplete:true},status:http});
+  }
+  assert.equal(spawnSync(process.execPath,[gate],{env:{}}).status,1);
+});
