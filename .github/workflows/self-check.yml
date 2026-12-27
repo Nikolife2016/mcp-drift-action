@@ -20,7 +20,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: Nikolife2016/pulsefeed-x402
-          ref: e231b349f286761c103f4ea5987eb224f247afce
+          ref: dbbb5ca8c4bb44e3160f6f67c6ccec5e98a9ed20
           path: dependency-policy
           persist-credentials: false
       - name: Verify the Action runtime dependency inventory
