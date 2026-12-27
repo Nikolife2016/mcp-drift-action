@@ -6,6 +6,9 @@ on:
   push: { branches: [main] }
   pull_request:
   workflow_dispatch:
+permissions:
+  contents: read
+
 jobs:
   tests:
     runs-on: ubuntu-latest
@@ -13,6 +16,16 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: "20" }
+      - if: github.event_name != 'schedule'
+        uses: actions/checkout@v4
+        with:
+          repository: Nikolife2016/pulsefeed-x402
+          ref: e231b349f286761c103f4ea5987eb224f247afce
+          path: dependency-policy
+          persist-credentials: false
+      - name: Verify the Action runtime dependency inventory
+        if: github.event_name != 'schedule'
+        run: python3 -B dependency-policy/.github/security/gate.py --action action=. --exceptions dependency-policy/.github/security/exceptions.json
       - run: node --test test/*.test.mjs   # glob раскрывает bash: Node 20 на раннере сам его не понимает
   drift:
     outputs:
